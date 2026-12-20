@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sleep reset</title>
+<meta name="claude:search" content="A personal sleep tracker and wake-up coach for students with irregular sleep. It builds a gradual plan that moves your wake time a little each day, shows tonight's wind-down, caffeine cutoff, bedtime and alarm on a 24-hour dial, and logs each night with one tap. A dark, night-sky styled app with a history of nights drawn as bars, sleep debt and on-time wake streaks, like a sleep diary or circadian reset planner.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0e1626">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sleep reset">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1626;--bg2:#16213a;--bg3:#1f2d4c;--ink:#f3ecd8;--mute:#a9b3c9;--line:#2c3a5c;--acc:#ff7a59;--moon:#f3ecd8;--sleep:#6f8fe8;--wind:#9a7fd6;--ok:#7fd3a8;--bad:#ff8f8f}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Sora,Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(24px,3.2vw,32px);margin-bottom:6px}
+h3{font-size:18px;margin-bottom:8px}
+p{margin:0 0 10px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+body>.band:first-of-type{padding-top:max(clamp(28px,4vw,56px),env(safe-area-inset-top,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--bg2)}
+.sub{color:var(--mute)}
+small,.small{font-size:13px;color:var(--mute)}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:22px}
+#sync{font-size:13px;color:var(--mute)}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+#dial{width:100%;max-width:520px;aspect-ratio:1;display:block;margin:0 auto}
+#dial text{font-family:Inter,sans-serif}
+.count{font-size:clamp(40px,7vw,64px);font-family:Sora,sans-serif;font-weight:700;color:var(--moon);line-height:1}
+.steps{list-style:none;padding:0;margin:18px 0}
+.steps li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}
+.steps li b{font-family:Sora,sans-serif;font-size:18px}
+.steps li.past{opacity:.5}
+.steps li.next b{color:var(--acc)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
+button,.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg3);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1a0f0a}
+button.ghost{background:transparent}
+button.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#toast{min-height:24px;margin-top:10px;color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:24px;margin:22px 0 28px}
+.stat .num{font-size:clamp(32px,4.5vw,44px);font-weight:700}
+.stat .num.acc{color:var(--acc)}
+.stat div:last-child{color:var(--mute);font-size:14px;margin-top:6px}
+.axis,.night{display:grid;grid-template-columns:92px minmax(0,1fr) 64px;gap:12px;align-items:center}
+.axis{font-size:13px;color:var(--mute);margin-bottom:4px}
+.axis .ticks{position:relative;height:18px}
+.axis .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.night{padding:5px 0}
+.night .lbl{font-size:14px;color:var(--mute)}
+.track{position:relative;height:22px;background:var(--bg3);border-radius:6px;overflow:hidden}
+.track .bar{position:absolute;top:0;bottom:0;background:var(--sleep);border-radius:6px}
+.track .bar.short{background:#c56a8f}
+.track .tgt{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--acc)}
+.night .dur{font-family:Sora,sans-serif;font-size:15px;text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:13px;color:var(--mute);margin-top:12px}
+.plan{display:grid;gap:6px;margin-top:16px}
+.prow{display:grid;grid-template-columns:110px minmax(0,1fr) 160px;gap:12px;align-items:center;font-size:14px}
+.prow .pt{position:relative;height:14px;background:var(--bg3);border-radius:7px}
+.prow .pt i{position:absolute;top:0;bottom:0;background:var(--sleep);border-radius:7px}
+.prow.today{color:var(--acc);font-weight:600}
+.prow.today .pt i{background:var(--acc)}
+@media(max-width:560px){.prow{grid-template-columns:78px minmax(0,1fr) 128px;font-size:13px}.axis,.night{grid-template-columns:64px minmax(0,1fr) 52px;gap:8px}}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px}
+label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+input,select,textarea{font:16px Inter,sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:44px;resize:vertical}
+.full{grid-column:1/-1}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+td.note{white-space:normal;max-width:240px}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--mute)}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px 32px;margin-top:18px}
+.tips h3{color:var(--moon)}
+.tips p{color:var(--mute);font-size:15px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;background:var(--bg3)}
+.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}
+#demoNote{display:none;color:var(--acc);font-size:14px;margin-top:8px}
+dialog{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:min(92vw,460px)}
+dialog::backdrop{background:#0008}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+<header>
+<div>
+<h1>Sleep reset</h1>
+<p class="sub" style="margin-top:8px">Move your wake time a little each day, protect your bedtime, and wake up on time for study.</p>
+</div>
+<div id="sync">Saving on this device</div>
+</header>
+
+<div class="hero">
+<svg id="dial" viewBox="0 0 400 400" role="img" aria-label="24-hour dial of tonight's plan"></svg>
+<div>
+<div class="small" id="countLbl">Bedtime in</div>
+<div class="count" id="count">--</div>
+<div class="sub" id="dayLbl" style="margin-top:8px"></div>
+<ul class="steps" id="steps"></ul>
+<div class="row">
+<button class="pri" id="bedBtn">Going to bed now</button>
+<button id="upBtn">I'm up</button>
+</div>
+<div id="toast" role="status"></div>
+<p class="small" style="margin-top:6px">This page can't ring when it's closed. Set your phone alarm to the wake time above, and put the phone across the room.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="history">
+<div class="wrap">
+<h2 id="histTitle">Your last 14 nights</h2>
+<p class="sub" id="histSub">Each bar is one night of sleep. The coral line is the wake time your plan set for that morning.</p>
+<div id="demoNote">Showing example nights. Nothing here is saved; log your own to replace them.</div>
+<div class="stats" id="stats"></div>
+<div id="timeline"></div>
+<div class="legend"><span><i class="dot" style="background:var(--sleep)"></i>Slept enough</span><span><i class="dot" style="background:#c56a8f"></i>Short night (under your need minus 1 h)</span><span><i class="dot" style="background:var(--acc)"></i>Planned wake</span></div>
+</div>
+</section>
+
+<section class="band" id="plan">
+<div class="wrap">
+<h2>Your reset plan</h2>
+<p class="sub" id="planSub"></p>
+<div class="plan" id="planRows"></div>
+</div>
+</section>
+
+<section class="band alt" id="log">
+<div class="wrap cols">
+<div>
+<h2>Log or fix a night</h2>
+<p class="sub">The buttons above fill this in for you. Use this for nights you forgot or to add details.</p>
+<form id="nightForm">
+<label>Morning you woke (date)<input type="date" id="fDate" required></label>
+<label>Went to bed<input type="time" id="fBed" required></label>
+<label>Woke up<input type="time" id="fWake" required></label>
+<label>Sleep quality<select id="fQ"><option value="">Not rated</option><option value="1">1, awful</option><option value="2">2, poor</option><option value="3">3, okay</option><option value="4">4, good</option><option value="5">5, great</option></select></label>
+<label>Snoozes<input type="number" id="fSnooze" min="0" max="30" inputmode="numeric" placeholder="0"></label>
+<label>Nap (minutes)<input type="number" id="fNap" min="0" max="600" inputmode="numeric" placeholder="0"></label>
+<label>Last caffeine<input type="time" id="fCaf"></label>
+<label class="full">Note<textarea id="fNote" rows="2" placeholder="Exam tomorrow, studied late, phone in bed…"></textarea></label>
+<div class="row full"><button class="pri" type="submit">Save night</button><button type="button" class="ghost" id="fClear">Clear</button></div>
+</form>
+</div>
+<div>
+<h2>Settings</h2>
+<p class="sub">Your plan comes from these. Change them any time.</p>
+<form id="setForm">
+<label>Sleep you need (hours)<input type="number" id="sNeed" min="5" max="11" step="0.25" required></label>
+<label>Target wake time<input type="time" id="sTarget" required></label>
+<label>Where you wake now<input type="time" id="sStart" required></label>
+<label>Move per day<select id="sStep"><option value="15">15 minutes (gentle)</option><option value="20">20 minutes</option><option value="30">30 minutes (faster)</option><option value="45">45 minutes (hard)</option></select></label>
+<label>Plan starts on<input type="date" id="sDate" required></label>
+<label>Wind-down length<select id="sWind"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option></select></label>
+<div class="row full"><button class="pri" type="submit">Save settings</button></div>
+</form>
+</div>
+</div>
+<div class="wrap" style="margin-top:36px">
+<h3>All nights</h3>
+<div id="table"></div>
+</div>
+</section>
+
+<section class="band" id="rules">
+<div class="wrap">
+<h2>Rules that make the plan work</h2>
+<p class="sub">For heavy study weeks. Figures are general guidance, about right for most adults; talk to a doctor if poor sleep goes on for weeks.</p>
+<div class="tips">
+<div><h3>Anchor the wake time, not the bedtime</h3><p>Get up at the planned time even after a bad night. A fixed wake time is what pulls your body clock back; bedtime follows within a few days.</p></div>
+<div><h3>Light first, within 30 minutes</h3><p>Go outside or sit by a bright window soon after waking. Morning light is the strongest signal for shifting your clock earlier. Dim lights in the hour before bed.</p></div>
+<div><h3>Caffeine stops 8 hours before bed</h3><p>Caffeine's half-life is about 5 hours, so a 6 pm coffee still keeps much of its effect at midnight. The dial shows your cutoff.</p></div>
+<div><h3>No all-nighters before exams</h3><p>Sleep after studying helps fix what you learned. Trading a night of sleep for a few more hours of revision usually costs more recall than it buys.</p></div>
+<div><h3>Naps: short and early</h3><p>Keep naps to 10 to 20 minutes and before mid-afternoon. Long or late naps push your bedtime later and undo the plan.</p></div>
+<div><h3>Weekends within an hour</h3><p>Sleeping in for 3 hours on Saturday resets most of the week's progress. Keep weekend wake-ups within about an hour of your plan.</p></div>
+<div><h3>Bed is for sleep</h3><p>Don't study in bed. If you're still awake after about 20 minutes, get up, read something dull under dim light, and come back when sleepy.</p></div>
+<div><h3>Make the alarm hard to ignore</h3><p>Phone across the room, no snooze. Each snooze gives broken, low-value sleep and makes waking harder.</p></div>
+</div>
+</div>
+</section>
+
+<dialog id="dlg"><p id="dlgMsg"></p><div class="row"><button class="pri" id="dlgYes">Delete</button><button id="dlgNo">Cancel</button></div></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const dayDiff=(a,b)=>Math.round((parseYmd(ymd(b))-parseYmd(ymd(a)))/864e5);
+const toMin=t=>{if(!t)return null;const[h,m]=t.split(':').map(Number);return h*60+m};
+const norm=m=>((m%1440)+1440)%1440;
+const hhmm=m=>{m=norm(Math.round(m));return pad(Math.floor(m/60))+':'+pad(m%60)};
+const nice=m=>{m=norm(Math.round(m));let h=Math.floor(m/60),mm=m%60,ap=h<12?'am':'pm';h=h%12||12;return h+(mm?':'+pad(mm):'')+' '+ap};
+const durTxt=m=>Math.floor(m/60)+'h '+pad(Math.round(m%60))+'m';
+const fmtDay=s=>parseYmd(s).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+
+const DEF={need:8,target:'07:00',start:'10:30',step:30,date:ymd(new Date()),wind:60};
+let S={...DEF},N={},hasSettings=false;
+let db=null,col=null,synced=false;
+
+// ---- plan maths ----
+function planWake(day){
+  const t=toMin(S.target),s=toMin(S.start);
+  let diff=norm(s-t);if(diff>720)diff-=1440; // positive: need to move earlier
+  const d=Math.max(0,dayDiff(parseYmd(S.date),day));
+  const moved=Math.min(Math.abs(diff),d*S.step);
+  return norm(s-Math.sign(diff)*moved);
+}
+function planLen(){const t=toMin(S.target),s=toMin(S.start);let diff=norm(s-t);if(diff>720)diff-=1440;return Math.ceil(Math.abs(diff)/S.step)}
+function planFor(day){
+  const w=planWake(day),need=S.need*60,bed=norm(w-need);
+  return {wake:w,bed,wind:norm(bed-S.wind),caf:norm(bed-480),light:w};
+}
+const durOf=n=>{const b=toMin(n.bed),w=toMin(n.wake);if(b==null||w==null)return null;return norm(w-b)};
+
+// ---- storage ----
+const LS='sleepreset.v1';
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){if(j.S){S={...DEF,...j.S};hasSettings=true}N=j.N||{}}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({S:hasSettings?S:null,N}))}catch(e){}}
+async function putNight(n){N[n.date]=n;saveLocal();render();if(col){try{await col.doc('n'+n.date).set(n)}catch(e){flash('Could not save online: kept on this device',1)}}}
+async function delNight(date){delete N[date];saveLocal();render();if(col){try{await col.doc('n'+date).delete()}catch(e){flash('Could not delete online',1)}}}
+async function putSettings(){hasSettings=true;saveLocal();render();if(col){try{await col.doc('settings').set({...S})}catch(e){flash('Could not save settings online',1)}}}
+
+// ---- example data (not saved) ----
+function demo(){
+  const out={},today=new Date(),wakes=[640,690,600,720,760,580,650,610,560,540,500,480,465,450],beds=wakes.map((w,i)=>w-[420,400,450,380,410,460,430,470,455,465,470,480,475,480][i]);
+  for(let i=0;i<14;i++){const d=ymd(addDays(today,i-13));out[d]={date:d,bed:hhmm(beds[i]),wake:hhmm(wakes[i]),q:String(2+(i%4>1?1:0)+(i>9?1:0)),snooze:String(Math.max(0,4-Math.floor(i/3))),planWake:hhmm(Math.max(420,630-i*15))}}
+  return out;
+}
+
+// ---- dial ----
+function dial(){
+  const svg=$('dial'),c=200,R=150,today=new Date(),hourNow=new Date().getHours();
+  // plan for the coming night: if it's after noon, tomorrow's wake
+  const wakeDay=hourNow>=12?addDays(today,1):today,p=planFor(wakeDay);
+  const ang=m=>(m/1440)*2*Math.PI-Math.PI/2;
+  const pt=(m,r)=>[c+r*Math.cos(ang(m)),c+r*Math.sin(ang(m))];
+  const arc=(a,b,r)=>{const len=norm(b-a),[x1,y1]=pt(a,r),[x2,y2]=pt(a+len,r);return`M${x1} ${y1}A${r} ${r} 0 ${len>720?1:0} 1 ${x2} ${y2}`};
+  let h='';
+  h+=`<circle cx="${c}" cy="${c}" r="${R+34}" fill="var(--bg2)"/>`;
+  h+=`<circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--bg3)" stroke-width="26"/>`;
+  h+=`<path d="${arc(p.caf,p.wind,R)}" fill="none" stroke="#3a4a70" stroke-width="26"/>`;
+  h+=`<path d="${arc(p.wind,p.bed,R)}" fill="none" stroke="var(--wind)" stroke-width="26"/>`;
+  h+=`<path d="${arc(p.bed,p.wake,R)}" fill="none" stroke="var(--sleep)" stroke-width="26"/>`;
+  h+=`<path d="${arc(p.wake,p.wake+30,R)}" fill="none" stroke="var(--acc)" stroke-width="26"/>`;
+  for(let i=0;i<24;i++){const[x1,y1]=pt(i*60,R+16),[x2,y2]=pt(i*60,R+(i%6?21:26));h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--mute)" stroke-width="${i%6?1:2}"/>`}
+  [['Midnight',0],['6 am',360],['Noon',720],['6 pm',1080]].forEach(([t,m])=>{const[x,y]=pt(m,R-36);h+=`<text x="${x}" y="${y}" fill="var(--mute)" font-size="12" text-anchor="middle" dominant-baseline="middle">${t}</text>`});
+  // labels on arcs
+  const lab=(m,txt,col)=>{const[x,y]=pt(m,R+52);const anc=x>c+10?'start':x<c-10?'end':'middle';return`<text x="${x}" y="${y}" fill="${col}" font-size="13" font-weight="600" text-anchor="${anc}" dominant-baseline="middle">${txt}</text>`};
+  const mid=(a,b)=>a+norm(b-a)/2;
+  h+=lab(mid(p.bed,p.wake),'Sleep','var(--sleep)');
+  // moon in the middle of sleep arc
+  const[mx,my]=pt(mid(p.bed,p.wake),R);
+  h+=`<circle cx="${mx}" cy="${my}" r="9" fill="var(--moon)"/><circle cx="${mx+4}" cy="${my-3}" r="8" fill="var(--sleep)"/>`;
+  const[sx,sy]=pt(p.wake+15,R);
+  h+=`<circle cx="${sx}" cy="${sy}" r="7" fill="#ffd2c2"/>`;
+  // now hand
+  const n=nowMin(),[hx,hy]=pt(n,R+8);
+  h+=`<line x1="${c}" y1="${c}" x2="${hx}" y2="${hy}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="${c}" cy="${c}" r="6" fill="var(--ink)"/>`;
+  h+=`<text x="${c}" y="${c+30}" fill="var(--ink)" font-size="26" font-family="Sora,sans-serif" font-weight="700" text-anchor="middle">${nice(n)}</text>`;
+  h+=`<text x="${c}" y="${c+52}" fill="var(--mute)" font-size="13" text-anchor="middle">now</text>`;
+  h+=`<text x="${c}" y="${c-34}" fill="var(--mute)" font-size="13" text-anchor="middle">wake</text><text x="${c}" y="${c-12}" fill="var(--acc)" font-size="22" font-family="Sora,sans-serif" font-weight="700" text-anchor="middle">${nice(p.wake)}</text>`;
+  svg.innerHTML=h;
+  return {p,wakeDay};
+}
+
+// ---- tonight panel ----
+function tonight(){
+  const {p,wakeDay}=dial(),n=nowMin();
+  const items=[['Last caffeine',p.caf,'#3a4a70'],['Start wind-down: screens away, lights low',p.wind,'var(--wind)'],['Lights out',p.bed,'var(--sleep)'],['Alarm, then daylight for 30 min',p.wake,'var(--acc)']];
+  // minutes until each from now, in order of the coming night
+  const until=m=>norm(m-n);
+  // decide past/next relative to the coming night sequence
+  const startRef=norm(p.caf-60);const rel=m=>norm(m-startRef),nowRel=norm(n-startRef);
+  let nextSet=false;
+  $('steps').innerHTML=items.map(([t,m,c])=>{let cls='';if(rel(m)<nowRel&&nowRel<rel(p.wake)+120)cls='past';else if(!nextSet){cls='next';nextSet=true}return`<li class="${cls}"><b>${nice(m)}</b><span><i class="dot" style="background:${c}"></i>${t}</span></li>`}).join('');
+  const toBed=until(p.bed),toWake=until(p.wake);
+  if(toWake<toBed){ $('countLbl').textContent='Asleep window. Wake in'; $('count').textContent=durTxt(toWake);}
+  else if(toBed<=S.wind){ $('countLbl').textContent='Wind down now. Lights out in'; $('count').textContent=durTxt(toBed);}
+  else { $('countLbl').textContent='Lights out in'; $('count').textContent=durTxt(toBed);}
+  const L=planLen(),d=Math.max(0,dayDiff(parseYmd(S.date),wakeDay));
+  $('dayLbl').textContent=hasSettings?(d>=L?`Plan done: holding ${nice(toMin(S.target))} every day.`:`Day ${d+1} of ${L+1} of your plan, for the morning of ${fmtDay(ymd(wakeDay))}.`):'Example plan. Set your times under Settings to make it yours.';
+}
+
+// ---- stats & history ----
+function history(){
+  const real=Object.keys(N).length>0,data=real?N:demo();
+  $('demoNote').style.display=real?'none':'block';
+  const today=new Date(),days=[];for(let i=13;i>=0;i--)days.push(ymd(addDays(today,-i)));
+  const need=S.need*60;
+  const AX0=1080,SPAN=1260; // 6pm -> 3pm next day
+  const pos=m=>Math.min(100,Math.max(0,norm(m-AX0)/SPAN*100));
+  const ticks=[[1080,'6p'],[1320,'10p'],[120,'2a'],[360,'6a'],[600,'10a'],[840,'2p']];
+  let h=`<div class="axis"><span></span><div class="ticks">${ticks.map(([m,t])=>`<span style="left:${pos(m)}%">${t}</span>`).join('')}</div><span></span></div>`;
+  h+=days.map(d=>{const n=data[d];let bar='',dur='',tgt='';if(n&&durOf(n)!=null){const du=durOf(n),l=pos(toMin(n.bed)),w=Math.min(100-l,du/SPAN*100);bar=`<i class="bar${du<need-60?' short':''}" style="left:${l}%;width:${w}%"></i>`;dur=durTxt(du)}
+    const pw=n?.planWake||(hasSettings||!real?hhmm(planWake(parseYmd(d))):null);if(pw)tgt=`<i class="tgt" style="left:${pos(toMin(pw))}%"></i>`;
+    return`<div class="night"><span class="lbl">${esc(fmtDay(d))}</span><div class="track">${bar}${tgt}</div><span class="dur">${dur||'<span class="small">–</span>'}</span></div>`}).join('');
+  $('timeline').innerHTML=h;
+  // stats over last 7 days
+  const last7=days.slice(-7).map(d=>data[d]).filter(n=>n&&durOf(n)!=null);
+  const st=[];
+  if(last7.length){
+    const avg=last7.reduce((a,n)=>a+durOf(n),0)/last7.length;
+    const debt=last7.reduce((a,n)=>a+Math.max(0,need-durOf(n)),0);
+    const ws=last7.map(n=>{let w=toMin(n.wake);return w>1080?w-1440:w});const mean=ws.reduce((a,b)=>a+b,0)/ws.length;
+    const sd=Math.sqrt(ws.reduce((a,b)=>a+(b-mean)**2,0)/ws.length);
+    const onT=n=>n.planWake&&Math.abs(((toMin(n.wake)-toMin(n.planWake)+720+1440)%1440)-720)<=15;
+    const ot=last7.filter(onT).length;
+    const all=Object.keys(data).sort().reverse();let streak=0;for(const d of all){if(onT(data[d]))streak++;else break}
+    st.push([durTxt(avg),'average sleep, last 7 nights',avg<need-30]);
+    st.push([durTxt(debt),'sleep debt this week vs your '+S.need+' h need',debt>180]);
+    st.push([ot+' of '+last7.length,'mornings up within 15 min of plan',false]);
+    st.push([streak+(streak===1?' day':' days'),'current on-time streak',false]);
+    st.push(['±'+Math.round(sd)+' min','wake-time spread (lower is steadier)',sd>60]);
+  }
+  $('stats').innerHTML=st.length?st.map(([v,l,warn])=>`<div class="stat"><div class="num${warn?' acc':''}">${esc(v)}</div><div>${esc(l)}</div></div>`).join(''):'<div class="empty full">No nights in the last 7 days yet. Tap “Going to bed now” tonight and “I’m up” tomorrow.</div>';
+  $('histTitle').textContent=real?'Your last 14 nights':'What two weeks of resetting looks like';
+}
+
+// ---- plan rows ----
+function plan(){
+  const L=planLen(),start=parseYmd(S.date),todayIdx=dayDiff(start,new Date());
+  $('planSub').textContent=L===0?`You already wake at your target. Hold ${nice(toMin(S.target))} every day, weekends included.`:`From ${nice(toMin(S.start))} to ${nice(toMin(S.target))}, ${S.step} minutes a day: ${L} steps, then hold. Each bar is that night's sleep window (${S.need} h).`;
+  const AX0=1080,SPAN=1260,pos=m=>norm(m-AX0)/SPAN*100;
+  const rows=[];for(let i=0;i<=Math.min(L,21);i++){const d=addDays(start,i),p=planFor(d);rows.push(`<div class="prow${i===todayIdx?' today':''}"><span>${i===todayIdx?'Today':esc(fmtDay(ymd(d)))}</span><div class="pt"><i style="left:${pos(p.bed)}%;width:${S.need*60/SPAN*100}%"></i></div><span>${nice(p.bed)} → ${nice(p.wake)}</span></div>`)}
+  if(L>21)rows.push(`<p class="small">…and ${L-21} more days.</p>`);
+  $('planRows').innerHTML=rows.join('');
+}
+
+// ---- table ----
+function table(){
+  const ks=Object.keys(N).sort().reverse();
+  if(!ks.length){$('table').innerHTML='<div class="empty">Your nights will be listed here.</div>';return}
+  $('table').innerHTML=`<div class="scroll"><table><thead><tr><th>Morning</th><th>Bed</th><th>Up</th><th>Slept</th><th>Plan</th><th>Quality</th><th>Snoozes</th><th>Nap</th><th>Caffeine</th><th>Note</th><th></th></tr></thead><tbody>${ks.map(k=>{const n=N[k],du=durOf(n);let ot='';if(n.planWake&&n.wake){const off=((toMin(n.wake)-toMin(n.planWake)+720+1440)%1440)-720;ot=`<span class="pill ${Math.abs(off)<=15?'ok':'bad'}">${off===0?'on time':(off>0?'+':'')+off+' min'}</span>`}
+  return`<tr><td>${esc(fmtDay(k))}</td><td>${esc(n.bed?nice(toMin(n.bed)):'')}</td><td>${esc(n.wake?nice(toMin(n.wake)):'')}</td><td>${du!=null?durTxt(du):''}</td><td>${ot}</td><td>${esc(n.q||'')}</td><td>${esc(n.snooze||'')}</td><td>${esc(n.nap||'')}</td><td>${esc(n.caf?nice(toMin(n.caf)):'')}</td><td class="note">${esc(n.note||'')}</td><td><div class="row" style="flex-wrap:nowrap"><button class="sm" data-edit="${esc(k)}">Edit</button><button class="sm ghost" data-del="${esc(k)}">Delete</button></div></td></tr>`}).join('')}</tbody></table></div>`;
+}
+
+function fillSettings(){$('sNeed').value=S.need;$('sTarget').value=S.target;$('sStart').value=S.start;$('sStep').value=String(S.step);$('sDate').value=S.date;$('sWind').value=String(S.wind)}
+function render(){tonight();history();plan();table()}
+
+let tt;function flash(t,bad){const e=$('toast');e.textContent=t;e.style.color=bad?'var(--bad)':'var(--ok)';clearTimeout(tt);tt=setTimeout(()=>e.textContent='',6000)}
+
+// ---- actions ----
+$('bedBtn').onclick=()=>{
+  const d=new Date(),h=d.getHours(),wakeDay=h>=12?addDays(d,1):d,k=ymd(wakeDay);
+  const n={...(N[k]||{date:k}),date:k,bed:hhmm(nowMin()),planWake:hhmm(planWake(wakeDay))};
+  putNight(n);flash(`Bedtime saved: ${nice(nowMin())}. Alarm for ${nice(planWake(wakeDay))}. Good night.`);
+};
+$('upBtn').onclick=()=>{
+  const d=new Date(),k=ymd(d),pw=planWake(d);
+  const n={...(N[k]||{date:k}),date:k,wake:hhmm(nowMin()),planWake:N[k]?.planWake||hhmm(pw)};
+  putNight(n);
+  const off=((nowMin()-toMin(n.planWake)+720+1440)%1440)-720;
+  flash(Math.abs(off)<=15?`Up on time. Get some daylight in the next 30 minutes.`:off>0?`Up ${off} min after plan. Still get daylight now and keep tonight's bedtime.`:`Up ${-off} min early. Nice. Don't go back to bed.`);
+  if(!n.bed)flash('Wake time saved. Add last night\'s bedtime in “Log or fix a night” below.');
+};
+$('nightForm').onsubmit=e=>{e.preventDefault();const k=$('fDate').value;if(!k)return;
+  const n={...(N[k]||{}),date:k,bed:$('fBed').value,wake:$('fWake').value,q:$('fQ').value,snooze:$('fSnooze').value,nap:$('fNap').value,caf:$('fCaf').value,note:$('fNote').value.slice(0,300)};
+  if(!n.planWake)n.planWake=hhmm(planWake(parseYmd(k)));
+  putNight(n);e.target.reset();$('fDate').value=ymd(new Date());flash('Night saved.');};
+$('fClear').onclick=()=>{$('nightForm').reset();$('fDate').value=ymd(new Date())};
+$('setForm').onsubmit=e=>{e.preventDefault();S={need:Math.min(11,Math.max(5,+$('sNeed').value||8)),target:$('sTarget').value,start:$('sStart').value,step:+$('sStep').value,date:$('sDate').value,wind:+$('sWind').value};putSettings();flash('Settings saved. Your plan is updated.');};
+let pendingDel=null;
+$('table').onclick=e=>{const ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-del]');
+  if(ed){const n=N[ed.dataset.edit];$('fDate').value=n.date;$('fBed').value=n.bed||'';$('fWake').value=n.wake||'';$('fQ').value=n.q||'';$('fSnooze').value=n.snooze||'';$('fNap').value=n.nap||'';$('fCaf').value=n.caf||'';$('fNote').value=n.note||'';$('log').scrollIntoView({behavior:'smooth'});$('fBed').focus({preventScroll:true})}
+  if(dl){pendingDel=dl.dataset.del;$('dlgMsg').textContent='Delete the night of '+fmtDay(pendingDel)+'?';$('dlg').showModal()}};
+$('dlgYes').onclick=()=>{if(pendingDel)delNight(pendingDel);pendingDel=null;$('dlg').close()};
+$('dlgNo').onclick=()=>{pendingDel=null;$('dlg').close()};
+
+// ---- boot ----
+loadLocal();fillSettings();$('fDate').value=ymd(new Date());render();
+setInterval(tonight,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('/sw.js').catch(()=>{})}
+
+(async()=>{
+  try{
+    const [d,u]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);
+    if(!d||!u){$('sync').textContent='Saving on this device only';return}
+    const id=await u.id();if(!id)return;
+    db=d;col=db.collection('data/users/'+id);
+    $('sync').textContent='Connecting…';
+    const timer=setTimeout(()=>{$('sync').textContent='Offline: saving on this device'},10000);
+    col.onSnapshot(snap=>{
+      clearTimeout(timer);
+      const remote={};let rs=null;
+      snap.docs.forEach(s=>{const v=s.data();if(s.id==='settings')rs=v;else if(v&&v.date)remote[v.date]=v});
+      if(snap.metadata?.fromCache&&!snap.docs.length)return;
+      // first sync: push local-only nights up so nothing logged before is lost
+      if(!snap.metadata?.fromCache&&!synced){synced=true;
+        for(const k in N)if(!remote[k]){remote[k]=N[k];col.doc('n'+k).set(N[k]).catch(()=>{})}
+        if(!rs&&hasSettings){col.doc('settings').set({...S}).catch(()=>{})}
+      }
+      N=remote;if(rs){S={...DEF,...rs};hasSettings=true;fillSettings()}
+      saveLocal();render();
+      $('sync').textContent='Saved to your account, private to you';
+    },()=>{clearTimeout(timer);$('sync').textContent='Offline: saving on this device'});
+  }catch(e){$('sync').textContent='Saving on this device only'}
+})();
+
+addEventListener('claude:export',e=>e.detail.setRows('#table',Object.keys(N).sort().map(k=>{const n=N[k];return{Morning:k,Bed:n.bed||'',Up:n.wake||'',Planned:n.planWake||'',Quality:n.q||'',Snoozes:n.snooze||'',Nap:n.nap||'',Caffeine:n.caf||'',Note:n.note||''}})));
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
