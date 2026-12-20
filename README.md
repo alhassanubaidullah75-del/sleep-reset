@@ -1,5 +1,7 @@
 # Sleep reset
 
+**Live app:** https://sleep-resett.vercel.app/
+
 A sleep tracker and wake-up coach for students with an irregular sleep pattern.
 It moves your wake time a little each day toward a target, shows tonight's
 caffeine cutoff, wind-down, bedtime and alarm on a 24-hour dial, and logs each
@@ -32,7 +34,7 @@ Each push to `main` redeploys automatically.
 Open the file on your phone. If Android asks, allow installs from your browser or Files app.
 Installing a newer APK keeps your saved nights.
 
-**Any device, no download:** open the live site and tap **Install app** at the top
+**Any device, no download:** open [the live site](https://sleep-resett.vercel.app/) and tap **Install app** at the top
 right, or follow the steps below.
 
 ## Install from the browser
