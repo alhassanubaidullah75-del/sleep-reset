@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.sleepreset",
+  "appName": "Sleep reset",
+  "webDir": "www",
+  "backgroundColor": "#0e1626",
+  "android": {
+    "backgroundColor": "#0e1626"
+  }
+}

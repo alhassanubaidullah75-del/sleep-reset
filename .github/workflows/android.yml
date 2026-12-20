@@ -1,0 +1,56 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install and copy the web app into the Android project
+        run: |
+          npm ci
+          npm run android
+
+      - name: Build the APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk sleep-reset.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sleep-reset-apk
+          path: sleep-reset.apk
+
+      - name: Publish a release with the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" sleep-reset.apk \
+            --title "Sleep reset 1.0.${{ github.run_number }} (Android)" \
+            --notes "Download **sleep-reset.apk** below and open it on your Android phone. If Android asks, allow installs from your browser or Files app. Installing a newer version keeps your saved nights." \
+            --latest
